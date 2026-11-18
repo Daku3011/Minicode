@@ -236,13 +236,21 @@ def get_stats_summary(user_id: int, session: Session) -> dict:
             "problem_title": problem.title if problem else "Unknown",
             "status": s.status,
             "score": s.score,
-            "timestamp": s.timestamp.isoformat(),
+            "timestamp": s.timestamp.isoformat() if s.timestamp else None,
         })
 
     now = datetime.now(timezone.utc)
     thirty_days_ago = now - timedelta(days=30)
+
+    def _is_recent(ts: Optional[datetime]) -> bool:
+        if not ts:
+            return False
+        if ts.tzinfo is None:
+            ts = ts.replace(tzinfo=timezone.utc)
+        return ts >= thirty_days_ago
+
     recent_submissions_count = sum(
-        1 for s in submissions if s.timestamp and s.timestamp >= thirty_days_ago
+        1 for s in submissions if _is_recent(s.timestamp)
     )
 
     return {
